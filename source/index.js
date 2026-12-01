@@ -112,6 +112,8 @@ const effects = matrix => {
 	return columns.map(value => value - mean(columns));
 };
 const tidy = text => text.replace(/\s+/g, ` `).trim();
+// Canonical model key shared with the structured export module. Keep in sync with models().
+export const identity = row => tidy(`${row.name} ${row.tier} ${row.lab === `Meta` ? `` : row.series}`);
 export const times = value => `${+value.toPrecision(2)}×`;
 export const encode = text => text.replace(/[&<>"]/g, char => `&#${char.charCodeAt()};`);
 export const models = data => {
@@ -123,7 +125,7 @@ export const models = data => {
 			tokens: center(rows.map(row => row.tokens == null ? NaN : Math.log10(row.tokens))),
 		};
 		rows.forEach((row, index) => {
-			const name = tidy(`${row.name} ${row.tier} ${row.lab === `Meta` ? `` : row.series}`), key = `${family}\0${name}`;
+			const name = identity(row), key = `${family}\0${name}`;
 			if (!cells.has(key)) cells.set(key, { score: [], usd: [], tokens: [] });
 			owners.set(name, row.lab);
 			for (const field in scaled) cells.get(key)[field].push(scaled[field][index]);

@@ -1,7 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { renderAsync } from "@resvg/resvg-js";
 import { load, models } from "./index.js";
+import { exportStructuredData } from "./export.js";
 import { encodePng } from "./png.js";
 import { charts } from "./svg.js";
 import { readme } from "./readme.js";
@@ -14,6 +16,13 @@ const font = {
 	loadSystemFonts: false,
 };
 const write = (path, data) => writeFile(new URL(path, root), data);
+const revision = () => {
+	try {
+		return execFileSync(`git`, [`rev-parse`, `HEAD`], { encoding: `utf8`, stdio: [`ignore`, `pipe`, `ignore`] }).trim();
+	} catch {
+		return null;
+	}
+};
 const rasterize = async ({ path, text }) => {
 	const image = await renderAsync(text, {
 		background: `#ffffff`,
@@ -33,4 +42,15 @@ await Promise.all([
 	...svg.map(rasterize),
 	write(`index.html`, html),
 	writeFile(new URL(`../README.md`, import.meta.url), readme(list)),
+	exportStructuredData({
+		data,
+		modelResults: list,
+		outputDir: new URL(`data/`, root),
+		metadata: {
+			schemaVersion: `1.0.0`,
+			generatedAt: new Date().toISOString(),
+			source: `mei`,
+			sourceRevision: revision(),
+		},
+	}),
 ]);
